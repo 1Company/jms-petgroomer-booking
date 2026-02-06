@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Groomer {
+  id          String   @id @default(cuid())
+  name        String
+  email       String   @unique
+  phone       String?
+  businessName String? @map("business_name")
+  createdAt   DateTime @default(now()) @map("created_at")
+  
+  services    Service[]
+  bookings    Booking[]
+  availability Availability[]
+  
+  @@map("groomers")
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  groomerId   String   @map("groomer_id")
+  name        String   // "Trimmen", "Wassen", "Nagels knippen"
+  description String?
+  duration    Int      // minutes
+  
+  // Pricing tiers based on dog size
+  priceSmall  Float    @map("price_small")   // < 10kg
+  priceMedium Float    @map("price_medium")  // 10-25kg
+  priceLarge  Float    @map("price_large")   // > 25kg
+  
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  
+  groomer     Groomer  @relation(fields: [groomerId], references: [id], onDelete: Cascade)
+  bookings    Booking[]
+  
+  @@map("services")
+}
+
+model Availability {
+  id        String   @id @default(cuid())
+  groomerId String   @map("groomer_id")
+  dayOfWeek Int      @map("day_of_week") // 0=Sunday, 1=Monday, etc.
+  startTime String   @map("start_time")  // "09:00"
+  endTime   String   @map("end_time")    // "17:00"
+  
+  groomer   Groomer  @relation(fields: [groomerId], references: [id], onDelete: Cascade)
+  
+  @@map("availability")
+}
+
+model Pet {
+  id        String   @id @default(cuid())
+  name      String
+  breed     String?
+  size      String   // "small", "medium", "large"
+  notes     String?  // "Angstig voor föhn", "Bijt soms"
+  ownerName String   @map("owner_name")
+  ownerEmail String  @map("owner_email")
+  ownerPhone String  @map("owner_phone")
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  bookings  Booking[]
+  
+  @@map("pets")
+}
+
+model Booking {
+  id          String   @id @default(cuid())
+  groomerId   String   @map("groomer_id")
+  serviceId   String   @map("service_id")
+  petId       String   @map("pet_id")
+  
+  date        DateTime
+  startTime   String   @map("start_time")
+  endTime     String   @map("end_time")
+  
+  price       Float
+  status      String   @default("pending") // pending, confirmed, completed, cancelled, no_show
+  notes       String?
+  
+  reminderSent Boolean @default(false) @map("reminder_sent")
+  
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  groomer     Groomer  @relation(fields: [groomerId], references: [id], onDelete: Cascade)
+  service     Service  @relation(fields: [serviceId], references: [id])
+  pet         Pet      @relation(fields: [petId], references: [id])
+  
+  @@map("bookings")
+}
